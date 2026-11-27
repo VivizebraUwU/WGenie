@@ -2190,6 +2190,15 @@ textarea {
     text-align: right;
 }
 
+.copycat-git-row .webpush-option-label {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.copycat-git-status.is-error {
+    color: var(--status-error-text, #ffb3ad);
+}
+
 .copycat-empty {
     padding: 28px 16px;
     border: 1px dashed var(--border-subtle);

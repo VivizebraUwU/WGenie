@@ -247,14 +247,14 @@
     </dependentAssembly>
   </dependency>
   <dependency>
-    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="WGenie.exe" size="13793792">
+    <dependentAssembly dependencyType="install" allowDelayedBinding="true" codebase="WGenie.exe" size="13824512">
       <assemblyIdentity name="WGenie" version="2.0.0.0" language="neutral" processorArchitecture="msil" />
       <hash>
         <dsig:Transforms>
           <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
         </dsig:Transforms>
         <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha256" />
-        <dsig:DigestValue>Uf1rGN+ORxH3kVrzdIyh+3oUIA63e1fzKvxGXSZ1aY8=</dsig:DigestValue>
+        <dsig:DigestValue>VTUL1yAjcckk1eK/9Jbyafd87/7QX12jnQrm7wfpzVY=</dsig:DigestValue>
       </hash>
     </dependentAssembly>
   </dependency>
@@ -297,13 +297,13 @@
       <dsig:DigestValue>j7Z5XG8M4OD2DgOFFUwxPJLqCNrJmKBDcn6gvrl2B0I=</dsig:DigestValue>
     </hash>
   </file>
-  <file name="Form3.css" size="54366">
+  <file name="Form3.css" size="54535">
     <hash>
       <dsig:Transforms>
         <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
       </dsig:Transforms>
       <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha256" />
-      <dsig:DigestValue>PiGpMvhMKMdhFCNirxeZcoKoWIUrxxG9gH/dxUO5YT8=</dsig:DigestValue>
+      <dsig:DigestValue>AUskEhiOROOWVAhAJrZ2XRrd/NdYdxNGZtR2eZHqUjI=</dsig:DigestValue>
     </hash>
   </file>
   <file name="Form3.html" size="2863">
@@ -315,13 +315,13 @@
       <dsig:DigestValue>CjdRvbpS5L7izekQhvzSJkpFMvbyJ8E8V8uTI+mevM4=</dsig:DigestValue>
     </hash>
   </file>
-  <file name="Form3.js" size="436770">
+  <file name="Form3.js" size="442633">
     <hash>
       <dsig:Transforms>
         <dsig:Transform Algorithm="urn:schemas-microsoft-com:HashTransforms.Identity" />
       </dsig:Transforms>
       <dsig:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha256" />
-      <dsig:DigestValue>K5MUXOy3BOx8HUW5LF9HGBGxkQaLX4QKKLgnMfCgTNw=</dsig:DigestValue>
+      <dsig:DigestValue>CIx/GhHLRfh6qIgdO+AFhWsixQYl1a8XPIvCO27Y98Q=</dsig:DigestValue>
     </hash>
   </file>
   <file name="Icon big.ico" size="135320">

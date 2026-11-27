@@ -2369,8 +2369,14 @@ document.addEventListener("DOMContentLoaded", function () {
             '      <span class="webpush-file" data-copycat-file>No preset file</span>' +
             '      <button type="button" class="webpush-button" data-copycat-action="selectPresetFile" data-copycat-file-button>Select file…</button>' +
             '    </div>' +
+            '    <div class="copycat-library-head copycat-git-row">' +
+            '      <span class="webpush-option-label">Shared (Git)</span>' +
+            '      <span class="webpush-file copycat-git-status" data-copycat-git-status>Not connected</span>' +
+            '      <button type="button" class="webpush-button" data-copycat-action="refreshGit" data-copycat-git-refresh>Refresh</button>' +
+            '      <button type="button" class="webpush-button" data-copycat-action="gitToken" data-copycat-git-token>Git token…</button>' +
+            '    </div>' +
             '    <div class="copycat-empty" data-copycat-empty>' +
-            '      Pick a preset library file to browse, copy and manage your saved presets.' +
+            '      Pick a preset library file, or set a Git token for the shared library, to browse, copy and manage presets.' +
             '    </div>' +
             '    <div class="copycat-manager" data-copycat-manager hidden>' +
             '      <div class="copycat-filter-row">' +
@@ -2442,9 +2448,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 var delId = getCopyCatSelectedPresetId(shell);
                 var target = findCopyCatPreset(delId);
                 if (!target) { return; }
-                openCopyCatConfirmModal("Delete preset \"" + target.name + "\"?", function () {
+                var question = target.source === "git"
+                    ? "Delete preset \"" + target.name + "\" from the shared Git library? It is removed for every user."
+                    : "Delete preset \"" + target.name + "\"?";
+                openCopyCatConfirmModal(question, function () {
                     postCopyCatAction("deletePreset", { presetId: delId });
                 });
+                return;
+            }
+            if (action === "gitToken") {
+                openCopyCatGitTokenModal();
                 return;
             }
             if (action === "copyPresetContent") {
@@ -2591,13 +2604,34 @@ document.addEventListener("DOMContentLoaded", function () {
             fileButton.textContent = state.hasPresetFile ? "Change file…" : "Select file…";
             fileButton.classList.toggle("webpush-primary", !state.hasPresetFile);
         }
+        // Shared Git library line. The token never reaches the page; only whether one is set.
+        var gitStatus = shell.querySelector("[data-copycat-git-status]");
+        if (gitStatus) {
+            gitStatus.textContent = !state.gitHasToken
+                ? "Not connected: set a token to load the shared presets"
+                : (state.gitStatus || (state.gitLoaded ? "Loaded" : "Not loaded yet"));
+            gitStatus.classList.toggle("is-error", !!state.gitStatusIsError);
+            // The line is cut with an ellipsis; the tooltip keeps the full message and where the file lives.
+            gitStatus.title = gitStatus.textContent + (state.gitLocation ? "\n" + state.gitLocation : "");
+        }
+        var gitRefresh = shell.querySelector("[data-copycat-git-refresh]");
+        if (gitRefresh) {
+            gitRefresh.disabled = !state.gitHasToken || !!state.gitBusy;
+        }
+        var gitToken = shell.querySelector("[data-copycat-git-token]");
+        if (gitToken) {
+            gitToken.disabled = !!state.gitBusy;
+            gitToken.classList.toggle("webpush-primary", !state.gitHasToken && !state.hasPresetFile);
+        }
+
+        var hasLibrary = !!state.hasPresetFile || !!state.gitLoaded;
         var empty = shell.querySelector("[data-copycat-empty]");
         if (empty) {
-            empty.hidden = !!state.hasPresetFile;
+            empty.hidden = hasLibrary;
         }
         var manager = shell.querySelector("[data-copycat-manager]");
         if (manager) {
-            manager.hidden = !state.hasPresetFile;
+            manager.hidden = !hasLibrary;
         }
 
         // While a ladder is active the list shows its steps, so the filters do not apply.
@@ -2707,7 +2741,7 @@ document.addEventListener("DOMContentLoaded", function () {
         presets.forEach(function (p) {
             var opt = document.createElement("option");
             opt.value = p.id;
-            opt.textContent = (p.favorite ? "★ " : "") + p.name;
+            opt.textContent = (p.favorite ? "★ " : "") + p.name + (p.source === "git" ? "  · GIT" : "");
             select.appendChild(opt);
         });
         if (state.selectedPresetId && presets.some(function (p) { return p.id === state.selectedPresetId; })) {
@@ -2806,13 +2840,33 @@ document.addEventListener("DOMContentLoaded", function () {
             '<input class="webpush-input" type="text" data-modal-tags autocomplete="off" spellcheck="false">' +
             '<div class="copycat-tag-suggest" data-modal-tag-suggest></div>' +
             '<label class="webpush-toggle"><input type="checkbox" data-modal-fav> Favorite</label>' +
-            (preset ? '' : '<p class="webpush-option-help">Content is taken from the clipboard.</p>');
+            (preset
+                ? (preset.source === "git"
+                    ? '<p class="webpush-option-help">Shared Git preset: saving commits the change for every user. The GIT tag is implied and not stored.</p>'
+                    : '')
+                : '<div class="webpush-option-label">Save to</div>' +
+                  '<select class="webpush-select" data-modal-target>' +
+                  '  <option value="local">Local preset file</option>' +
+                  '  <option value="git">Shared Git library (all users)</option>' +
+                  '</select>' +
+                  '<p class="webpush-option-help">Content is taken from the clipboard.</p>');
 
+        var gitTag = (currentCopyCatState && currentCopyCatState.gitTag) || "GIT";
         if (preset) {
             body.querySelector("[data-modal-name]").value = preset.name || "";
             body.querySelector("[data-modal-desc]").value = preset.description || "";
-            body.querySelector("[data-modal-tags]").value = (preset.tags || []).join(", ");
+            // The GIT tag is added by the app for Git presets; editing it would be meaningless.
+            body.querySelector("[data-modal-tags]").value = (preset.tags || [])
+                .filter(function (t) { return preset.source !== "git" || String(t).toLowerCase() !== gitTag.toLowerCase(); })
+                .join(", ");
             body.querySelector("[data-modal-fav]").checked = !!preset.favorite;
+        } else {
+            var targetSelect = body.querySelector("[data-modal-target]");
+            var canLocal = !!(currentCopyCatState && currentCopyCatState.hasPresetFile);
+            var canGit = !!(currentCopyCatState && currentCopyCatState.gitLoaded && currentCopyCatState.gitHasToken);
+            targetSelect.querySelector("option[value='local']").disabled = !canLocal;
+            targetSelect.querySelector("option[value='git']").disabled = !canGit;
+            targetSelect.value = canLocal ? "local" : (canGit ? "git" : "local");
         }
 
         attachCopyCatTagSuggestions(
@@ -2831,8 +2885,46 @@ document.addEventListener("DOMContentLoaded", function () {
                 payload.presetId = preset.id;
                 postCopyCatAction("updatePreset", payload);
             } else {
+                payload.target = modal.querySelector("[data-modal-target]").value || "local";
                 postCopyCatAction("addPreset", payload);
             }
+            return true;
+        });
+    }
+
+    // Bitbucket HTTP access token for the shared Git library. The value goes straight to C# (DPAPI-saved
+    // there) and is never put back into the page.
+    function openCopyCatGitTokenModal() {
+        var hasToken = !!(currentCopyCatState && currentCopyCatState.gitHasToken);
+        var body = document.createElement("div");
+        body.className = "copycat-modal-form";
+        body.innerHTML =
+            '<p class="webpush-option-help">The shared presets live in <code>presets.json</code> on branch <code>Wagh</code> of ' +
+            'stash.wargaming.net MCS/copycat. Create an HTTP access token in Bitbucket (your avatar → Manage account → ' +
+            'HTTP access tokens) with <b>Repository write</b> permission, then paste it here. It is saved encrypted for your Windows user only.</p>' +
+            '<div class="webpush-option-label">Bitbucket HTTP access token</div>' +
+            '<input class="webpush-input" type="password" data-modal-git-token autocomplete="off" spellcheck="false"' +
+            (hasToken ? ' placeholder="A token is saved. Paste a new one to replace it."' : '') + '>' +
+            (hasToken ? '<button type="button" class="webpush-button" data-modal-git-clear>Remove saved token</button>' : '');
+
+        var clear = body.querySelector("[data-modal-git-clear]");
+        if (clear) {
+            clear.addEventListener("click", function () {
+                postCopyCatAction("clearGitToken", {});
+                var modal = body.closest(".copycat-modal");
+                var buttons = modal ? modal.querySelectorAll(".copycat-modal-actions button") : [];
+                if (buttons.length) { buttons[buttons.length - 1].click(); }
+            });
+        }
+
+        openCopyCatModal("Shared Git library", body, function (modal) {
+            var input = modal.querySelector("[data-modal-git-token]");
+            var token = input ? input.value.trim() : "";
+            if (!token) {
+                return !hasToken ? false : true;
+            }
+            postCopyCatAction("setGitToken", { token: token });
+            input.value = "";
             return true;
         });
     }
